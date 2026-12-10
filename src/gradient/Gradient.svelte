@@ -76,6 +76,11 @@
   let press: null | { id: number; pos: number; x: number; y: number } = null;
   let drag = $state<null | { dx: number; dy: number; from: number; over: null | number }>(null);
   let swallowClick = false;
+  // The tile just dropped onto another, while the swap animates (by its id). Its transform mustn't
+  // ease back from where the finger left it as well: that transition and the swap's own animation,
+  // which starts from the same spot, would add up and knock it sideways.
+  let landing = $state<null | number>(null);
+  let landed = 0;
 
   /** The loose tile under a point, other than `from`; null if none. */
   function tileAt(x: number, y: number, from: number): null | number {
@@ -108,7 +113,12 @@
     if (e.pointerId !== press?.id) return;
     if (drag) {
       swallowClick = true;
-      if (drag.over !== null) dispatch({ type: 'swap', from: drag.from, to: drag.over });
+      if (drag.over !== null) {
+        landing = game.order[drag.from];
+        clearTimeout(landed);
+        landed = window.setTimeout(() => (landing = null), 300);
+        dispatch({ type: 'swap', from: drag.from, to: drag.over });
+      }
     }
     press = null;
     drag = null;
@@ -224,6 +234,7 @@
                 fixed: game.fixed[pos],
                 selected: game.selected === pos && !lifted,
                 dragging: lifted,
+                landing: landing === id,
                 target: drag?.over === pos,
               },
             ]}

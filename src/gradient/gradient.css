@@ -108,6 +108,11 @@
   box-shadow: 0 8px 20px rgb(0 0 0 / 50%);
   transition: none;
 }
+/* Dropped onto another: the swap's own animation moves it from where it was let go (Gradient.svelte). */
+.gradient-board .tile.landing {
+  z-index: 2;
+  transition: none;
+}
 /* The tile a drop would swap with. */
 .gradient-board .tile.target {
   box-shadow:
