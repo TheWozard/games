@@ -46,7 +46,10 @@
     </script>
     <style>
       .version {
+        padding: 6px 4px;
         color: var(--muted);
+        text-decoration: underline dotted;
+        text-underline-offset: 3px;
         font-size: 0.75rem;
         font-variant-numeric: tabular-nums;
       }
@@ -238,7 +241,8 @@
   <body>
     <header class="bar">
       <h1 id="view-title">Games</h1>
-      <small class="version">%VITE_VERSION%</small>
+      <!-- The commit this build came from: opens the Changes page, what's been changing lately. -->
+      <a class="version" href="./changes/" title="Recent changes">%VITE_VERSION%</a>
       <!-- Switches the list between the games and the tools (script at the end of the page). The
            wrench shows on the games, the gamepad on the tools. Icons: Lucide's wrench and gamepad-2. -->
       <button class="icon-btn" id="view-toggle" type="button" aria-label="Tools" title="Tools">

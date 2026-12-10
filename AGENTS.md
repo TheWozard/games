@@ -27,7 +27,9 @@ warnings.
 
 ```
 src/
-  index.html            launcher: one card per game
+  index.html            launcher: one card per game; its commit id (the build's) links to changes/
+  changes/              the Changes page: the last 100 commit messages, written in at build time by
+                        vite.config.ts (git log; the deploy checks out 100 commits for it)
   shared/               loaded by every page
     app.ts              shared CSS + service worker registration (import first in every main.ts)
     wakelock.ts         game pages keep the screen on until an hour without a touch (started by app.ts)
