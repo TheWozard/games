@@ -1,0 +1,15 @@
+/* Cards are dragged, so the browser mustn't treat a press on one as the start of a pan. */
+.sp-board .card {
+  touch-action: none;
+}
+.sp-board .slot.stock {
+  cursor: pointer;
+}
+
+/* Columns wider than the screen pan sideways (src/shared/pan.ts); the browser mustn't pan too. */
+.sp-board.pannable {
+  touch-action: none;
+}
+.sp-board.panning .card {
+  transition: none;
+}

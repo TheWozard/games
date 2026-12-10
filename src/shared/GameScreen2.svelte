@@ -1,6 +1,6 @@
 <!--
   Version 2 of the frame a game screen sits in (games move to it from GameScreen one at a time;
-  Mahjong first). Three layers:
+  Mahjong first, then Solitaire). Three layers:
 
   1. The header bar, a fixed height: back to the launcher, the title with its setting beneath,
      an optional status, Undo if the game has undo, and the menu (☰) last on the right.

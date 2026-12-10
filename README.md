@@ -16,7 +16,7 @@ Games:
 - [Untangle](src/untangle/): drag dots until no lines cross (a dot on a line counts); 10–36 dots in three styles, each built from an untangled layout so every puzzle is solvable.
 - [Gradient](src/gradient/): swap color tiles back into a smooth four-corner blend (mixed in OKLab); dotted tiles are fixed.
 - [Color Sort](src/sort/): pour colored layers between tubes until each holds one color, with optional mystery layers and tall tubes; every deal is checked to be sortable.
-- [Solitaire](src/solitaire/): Klondike (draw 1 or 3) or FreeCell (two to four free cells), picked when you start a game; tap a card to send it to its best move, and every deal is checked winnable.
+- [Solitaire](src/solitaire/): Klondike (draw 1 or 3), FreeCell (two to four free cells) or Spider (one, two or four suits), picked when you start a game; tap a card to send it to its best move, and every deal is checked winnable by a solver in a Web Worker.
 - [Sliding Blocks](src/blocks/): slide blocks to free the red one; Classic, Pillars (fixed squares), Big (8×8) and Two Keys (a second block leaves through the bottom); 100 pre-made levels for each (10 Easy, then 30 Medium, then 60 Hard), chosen for how interesting their shortest solutions are, played in order or picked by number, with the fewest moves shown.
 - [Mahjong](src/mahjong/): tile-matching solitaire at three difficulties (Zen, Balance, Focus) on twenty original layouts and 66 classics from KMahjongg and GNOME Mahjongg, one or a pool of several; deals are built by playing backwards, so every one can be cleared, made in a Web Worker, and graded by how often careless play still clears them.
 

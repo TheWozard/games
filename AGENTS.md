@@ -36,7 +36,7 @@ src/
     settings.ts         how games look, set in the Display dialog from a game's menu (key games.settings.v1)
     Dialog.svelte       native modal <dialog>; buttons inside close it with their value
     GameScreen.svelte   every game's frame: header bar, <main class="play">, Next, New dialog, Ctrl+Z
-    GameScreen2.svelte  its next version (Mahjong so far): fixed header with a menu (New, Customize, the game's
+    GameScreen2.svelte  its next version (Mahjong, Solitaire, Grid so far): fixed header with a menu (New, Customize, the game's
                         sections, the puzzle's seed/id), a stage holding only the board, controls floating over it
     ZoomStage.svelte, zoom.ts   GameScreen2's stage for a game that gives a `board` size: drawn at that
                         size (comfortable, never shrunk to start), it pans both ways and zooms (drag,
@@ -57,7 +57,8 @@ src/
     grid.ts             moves for digit-grid games (select, place, notes, undo, win)
     GridPlay.svelte     the whole screen for a digit-grid game; a game supplies a `layout`
     grid.css            board / cell / number-pad styles for GridPlay
-    cards.ts, cards.css, CardFace.svelte   playing cards for Solitaire (Klondike and FreeCell)
+    cards.ts, cards.css, CardFace.svelte   playing cards for Solitaire (Klondike, FreeCell, Spider)
+    heap.ts             the priority queue of FreeCell's and Spider's best-first solvers
     BrushPicker.svelte, brush.css   what a tap places (Shading's games): a circle, the other picks behind it
   <game>/               one folder per game, picked up automatically as a build entry
     index.html          page shell: head + <body class="game"><div id="root">
@@ -80,9 +81,10 @@ Games: `sudoku` (Classic, Killer and Jigsaw, one page: `src/sudoku/classic/`, `s
 and `src/sudoku/jigsaw/`, all on `GridPlay`, switched by `App.svelte`; `src/killer/` only forwards old links), `mines`, `bridges`, `gradient`, `untangle`,
 `mahjong`, `loop`, `sort` (Color Sort), `flow`, `nonogram`, `shading` (Star Battle, Nurikabe, Hitori
 and Light Up, one page: `src/shading/<game>/`, all on `ShadePlay`, switched by `App.svelte`),
-`solitaire` (Klondike and FreeCell, one page:
-`src/solitaire/klondike/` and `src/solitaire/freecell/`, switched by `App.svelte`; `src/freecell/`
-only forwards old links), `blocks` (Sliding Blocks).
+`solitaire` (Klondike, FreeCell and Spider, one page:
+`src/solitaire/klondike/`, `src/solitaire/freecell/` and `src/solitaire/spider/`, switched by
+`App.svelte`, all dealt by one worker, `src/solitaire/worker.ts`; `src/freecell/` only forwards old
+links), `blocks` (Sliding Blocks).
 
 Tools: `grid` (a blank 4×4 to 15×15 grid to work a puzzle out on: cells shaded, solid
 edges between cells (dragged along the grid lines), and marks (up to 16 numbers, letters and symbols picked in Customize, `src/grid/marks.ts`) written or as notes, with undo; no rules, no win, so it passes `finished={false}` to `GameScreen2`. It gives no `board`
@@ -117,7 +119,7 @@ cards are marked `data-view="tools"` in `src/index.html`, and a tool page is oth
 - **Every puzzle must be solvable, and where the genre expects it, uniquely.** Sudoku, Killer,
   Bridges, Flow: unique solution, checked by a solver. Nonogram: the line solver finishes it. Shading's four: unique answer, checked by a solver. Mines: no guessing needed, checked by a
   deduction-only solver. Mahjong: dealt by playing backwards, so it can always be cleared.
-  Untangle: built from a planar arrangement. Klondike, FreeCell: deals a solver can win. Tests must
+  Untangle: built from a planar arrangement. Klondike, FreeCell, Spider: deals a solver can win. Tests must
   prove this, not assume it.
 - **Difficulty is what a puzzle asks of the player.** Classic Sudoku's is the techniques it needs,
   not how many givens it has: `src/sudoku/classic/grade.ts` solves like a person, and the
@@ -139,7 +141,7 @@ cards are marked `data-view="tools"` in `src/index.html`, and a tool page is oth
   change the puzzle (split a cage, add a given, redraw) rather than looping forever. Benchmark
   with a throwaway test and aim for tens of milliseconds on a laptop.
 - **A setting that can't be fast is marked slow** (Flow: Hard with Wrapping and no other rule,
-  up to a few seconds; Loop: Hard, most of a second). Its Play and Next turn orange, or red when it's likely over a second on a
+  up to a few seconds; Loop: Hard, most of a second; Spider: Hard, a second or so on a phone). Its Play and Next turn orange, or red when it's likely over a second on a
   phone (`GameScreen`'s `wait` / `nextWait`: `'quick' | 'slow' | 'slower'`, `src/shared/wait.ts`;
   colors `--warn` and `--danger`), and the game makes it in a Web Worker (its own `worker.ts` and `background.ts`, on
   `inBackground` from `src/shared/background.ts`; see `src/loop/`):
@@ -187,12 +189,13 @@ cards are marked `data-view="tools"` in `src/index.html`, and a tool page is oth
   `<div class="board-area">`, which fills the space left between header and controls, and size
   it with container units: `width: min(100cqw, 100cqh * cols / rows); aspect-ratio: cols / rows`. For grids, set both `grid-template-columns` and
   `grid-template-rows` to `repeat(n, 1fr)`; without rows, rows with less content collapse.
-  One exception: on thin screens Klondike's and FreeCell's columns, Mahjong's wide layouts and
-  Nonogram's bigger grids (row clues pan off too; a pan starts off the cells, since a drag on them
-  paints) are wider than the screen so cards, tiles and cells stay large, and pan sideways under a finger
-  (`src/shared/pan.ts`; not page scrolling: the page itself never moves). These games use
-  `GameScreen`'s `wide`, so a tablet or desktop shows everything and only pans if it must.
-  On `GameScreen2`, a game passes its board's comfortable size as `board` instead, and the stage pans
+  One exception: on thin screens Solitaire's columns and Nonogram's bigger grids (row
+  clues pan off too; a pan starts off the cells, since a drag on them paints) are wider than the
+  screen so cards and cells stay large, and pan sideways under a finger (`src/shared/pan.ts`; not
+  page scrolling: the page itself never moves). Nonogram uses `GameScreen`'s `wide`, so a tablet or
+  desktop shows everything and only pans if it must; Solitaire, on `GameScreen2` with no `board`
+  size (FreeCell's and Spider's card drags would fight ZoomStage's pan), fills the stage the same way.
+  On `GameScreen2`, a game otherwise passes its board's comfortable size as `board`, and the stage pans
   it both ways and zooms it (`ZoomStage.svelte`; Mahjong), so odd shapes keep their size on a phone.
 - **Touch:** set `user-select: none`, `-webkit-touch-callout: none` and
   `touch-action: manipulation` (or `none` while dragging) on boards. Long-press, drags and taps

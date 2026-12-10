@@ -1,5 +1,11 @@
 /* Playing cards on a table (Solitaire, FreeCell). The table is the board: it fills the board area,
    and cards are placed absolutely with transforms, sized by --cw / --ch (card width and height). */
+/* The space the table fills, on GameScreen2's stage: the margins GameScreen's column gave it, and
+   clear of the home indicator, which the stage runs under. */
+.card-area {
+  padding: 0 16px calc(20px + var(--safe-bottom));
+}
+
 .card-table {
   position: relative;
   width: 100cqw;

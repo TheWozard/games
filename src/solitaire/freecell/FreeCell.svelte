@@ -2,13 +2,23 @@
   import { untrack } from 'svelte';
   import CardFace from '../../shared/CardFace.svelte';
   import { cardName, isRed, SUITS, type Card } from '../../shared/cards';
-  import GameScreen from '../../shared/GameScreen.svelte';
+  import GameScreen2 from '../../shared/GameScreen2.svelte';
   import { attachPan } from '../../shared/pan';
+  import { formatSeed } from '../../shared/seed';
   import { createShake } from '../../shared/shake.svelte';
-  import { loadJSON, saveJSON } from '../../shared/storage';
+  import { saveJSON } from '../../shared/storage';
   import VariantPicker from '../../shared/VariantPicker.svelte';
-  import { GAMES, parse, type VariantProps } from '../variants';
-  import { isGame, newGame, reducer, STORAGE_KEY, type Action } from './game';
+  import { dealFreeCell } from '../background';
+  import { GAMES, parse, waitOf, type VariantProps } from '../variants';
+  import {
+    nextDeal,
+    reducer,
+    replayOf,
+    STORAGE_KEY,
+    type Action,
+    type Deal,
+    type Game,
+  } from './game';
   import {
     bestTarget,
     canMove,
@@ -20,16 +30,12 @@
     type Target,
   } from './logic';
 
-  let { start: first, onswitch }: VariantProps = $props();
-  // The New dialog's pick, "<variant>:<setting>", starting on this game each time it opens.
+  let { initial, onswitch }: VariantProps<Game> = $props();
+  // Customize's pick, "<variant>:<setting>", starting on this game each time it opens.
   let pickerOpens = $state(0);
   let pick = $state('');
 
-  let game = $state.raw(
-    untrack(() =>
-      isDifficulty(first) ? newGame(first) : (loadJSON(STORAGE_KEY, isGame) ?? newGame('classic')),
-    ),
-  );
+  let game = $state.raw(untrack(() => initial));
   // Cards glide between places only once the player has moved: not while the page lays out.
   let animate = $state(false);
   const dispatch = (action: Action) => {
@@ -39,18 +45,40 @@
 
   $effect(() => saveJSON(STORAGE_KEY, game));
 
-  function start(value: string) {
-    if (value !== 'start') return;
-    const choice = parse(pick);
-    if (!choice) return;
-    if (choice.variant !== 'freecell') onswitch(pick);
-    else if (isDifficulty(choice.setting)) deal(newGame(choice.setting));
+  function start(value: string): Promise<unknown> {
+    const choice = value === 'start' ? parse(pick) : null;
+    if (choice && choice.variant !== 'freecell') return onswitch(pick);
+    if (choice && isDifficulty(choice.setting)) return deal(nextDeal(choice.setting));
+    return Promise.resolve();
   }
 
-  function deal(next: typeof game) {
-    game = next;
-    scrollX = null; // a new deal opens with the columns centered
-  }
+  // Every deal is made in a worker (../background.ts), and opens with the columns centered.
+  const deal = (next: Deal) =>
+    dealFreeCell(next).then((g) => {
+      game = g;
+      scrollX = null;
+    });
+
+  // What the menu's Details copies: what deals these cards again.
+  const puzzle = $derived(
+    `${formatSeed(game.seed)} · FreeCell · ${DIFFICULTIES[game.difficulty].label}`,
+  );
+
+  // Dev menu entries (../DevMenu.svelte): loaded by the dev server only, so a build leaves them out.
+  let DevMenu = $state.raw<typeof import('../DevMenu.svelte').default>();
+  if (import.meta.env.DEV) void import('../DevMenu.svelte').then((m) => (DevMenu = m.default));
+  const win = () => {
+    animate = true;
+    game = {
+      ...game,
+      table: {
+        cells: game.table.cells.map(() => null),
+        foundations: [13, 13, 13, 13],
+        columns: game.table.columns.map(() => []),
+      },
+      done: true,
+    };
+  };
 
   // ---- Layout, in pixels, from the space the board has ----
   // Laid out for a phone held upright, like Solitaire: the foundations centered along the top, the
@@ -272,24 +300,28 @@
   });
 </script>
 
-<GameScreen
+<GameScreen2
   canUndo={!game.done && game.history.length > 0}
   finished={game.done}
-  onnext={() => deal(newGame(game.difficulty))}
+  onnext={() => deal(nextDeal(game.difficulty))}
   onopennew={() => {
     pick = `freecell:${game.difficulty}`;
     pickerOpens++;
   }}
   onstart={start}
   onundo={() => dispatch({ type: 'undo' })}
+  {puzzle}
   subtitle="FreeCell · {DIFFICULTIES[game.difficulty].label}"
   title="Solitaire"
-  wide
+  wait={waitOf(pick)}
 >
   {#snippet picker()}
     {#key pickerOpens}<VariantPicker games={GAMES} bind:value={pick} />{/key}
   {/snippet}
-  <div class="board-area">
+  {#snippet dev()}
+    {#if DevMenu}<DevMenu replay={() => deal(replayOf(game))} {win} />{/if}
+  {/snippet}
+  <div class="board-area card-area">
     <div
       bind:this={board}
       style:--cw="{cw}px"
@@ -357,4 +389,4 @@
       {/each}
     </div>
   </div>
-</GameScreen>
+</GameScreen2>

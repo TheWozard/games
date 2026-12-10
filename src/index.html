@@ -1901,12 +1901,12 @@
           <div>
             <strong
               >Solitaire
-              <small class="variants" title="2 variants"
-                >2<span class="sr-only"> variants</span></small
+              <small class="variants" title="3 variants"
+                >3<span class="sr-only"> variants</span></small
               ></strong
             ><span
-              >Klondike or FreeCell: build each suit up from Ace to King. Every deal can be
-              won.</span
+              >Klondike, FreeCell or Spider: put every suit in order from Ace to King. Every deal
+              can be won.</span
             >
           </div>
         </a>
@@ -1940,6 +1940,15 @@
               >
                 FreeCell
               </button>
+              <button
+                type="button"
+                role="tab"
+                id="how-solitaire-spider-tab"
+                aria-controls="how-solitaire-spider"
+                aria-selected="false"
+              >
+                Spider
+              </button>
             </div>
             <section
               class="how-panel"
@@ -1966,8 +1975,8 @@
                   Tap a card to send it to its best spot. A card with nowhere to go gives a shake.
                 </li>
                 <li>
-                  Tap the stock (bottom right) to draw one card or three, as picked in New Game (+).
-                  When it runs out, tap again to turn the pile over.
+                  Tap the stock (bottom right) to draw one card or three, as picked in Customize
+                  (☰). When it runs out, tap again to turn the pile over.
                 </li>
                 <li>Once every card is showing, the rest go home by themselves.</li>
                 <li>On a narrow screen the columns slide sideways under your finger.</li>
@@ -2003,6 +2012,45 @@
                   Tap a card to send it to its best spot, or drag it to put it exactly where you
                   want.
                 </li>
+                <li>On a narrow screen the columns slide sideways under your finger.</li>
+              </ul>
+              <p class="how-promise">Every deal can be won.</p>
+            </section>
+            <section
+              class="how-panel"
+              id="how-solitaire-spider"
+              role="tabpanel"
+              aria-labelledby="how-solitaire-spider-tab"
+              hidden
+            >
+              <p class="how-goal">
+                Two decks. Build eight runs, each of one suit from King down to Ace; a finished run
+                leaves the table by itself.
+              </p>
+              <h3 class="pick-title">Rules</h3>
+              <ul>
+                <li>Build the columns down in any suit: any 6 on any 7.</li>
+                <li>
+                  Only a run all of one suit moves as a unit. Any card or run can go into an empty
+                  column.
+                </li>
+                <li>
+                  Most cards start face down. Moving a column’s last face-up card turns over the one
+                  beneath it.
+                </li>
+                <li>
+                  The stock deals one card onto every column, five times, but only when no column is
+                  empty.
+                </li>
+                <li>Easy plays with one suit, Medium with two, Hard with all four.</li>
+              </ul>
+              <h3 class="pick-title">How to Play</h3>
+              <ul>
+                <li>
+                  Tap a card to send it and the cards on it to their best spot, or drag them to put
+                  them exactly where you want.
+                </li>
+                <li>Tap the stock (bottom right) to deal.</li>
                 <li>On a narrow screen the columns slide sideways under your finger.</li>
               </ul>
               <p class="how-promise">Every deal can be won.</p>

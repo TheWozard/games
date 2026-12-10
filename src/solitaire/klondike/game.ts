@@ -1,4 +1,6 @@
-// Solitaire game state and moves, as a pure reducer (apart from dealing, which uses Math.random).
+// Klondike game state and moves, as a pure reducer. A deal is made from its draw and a seed, so the
+// same deal comes out wherever it's made (in a worker: ../background.ts, or on the page).
+import { isSeed, newSeed, seeded } from '../../shared/seed';
 import {
   bestTarget,
   draw,
@@ -20,6 +22,8 @@ export interface Game {
   draw: Draw;
   history: Table[];
   moves: number;
+  /** What the deal was made from: the same draw and seed deal the same cards. */
+  seed: number;
   table: Table;
 }
 
@@ -28,14 +32,33 @@ export type Action =
   | { type: 'stock' } // turn over stock cards (or the waste back over)
   | { type: 'undo' };
 
-export function newGame(drawCount: Draw): Game {
-  return { draw: drawCount, table: winnableDeal(drawCount), history: [], moves: 0, done: false };
+/** A new game; the same draw and seed always deal the same cards. */
+export function newGame(drawCount: Draw, seed = newSeed()): Game {
+  return {
+    draw: drawCount,
+    seed,
+    table: winnableDeal(drawCount, seeded(seed)),
+    history: [],
+    moves: 0,
+    done: false,
+  };
 }
+
+/** What a new game is dealt from: picked on the page, dealt in a worker (../background.ts). */
+export interface Deal {
+  draw: Draw;
+  seed: number;
+}
+
+export const nextDeal = (draw: Draw): Deal => ({ draw, seed: newSeed() });
+export const replayOf = (g: Game): Deal => ({ draw: g.draw, seed: g.seed });
+export const dealt = ({ draw, seed }: Deal): Game => newGame(draw, seed);
 
 export function isGame(value: unknown): value is Game {
   const g = value as null | Partial<Game>;
   const t = g?.table;
-  if ((g?.draw !== 1 && g?.draw !== 3) || !t || !Array.isArray(g.history)) return false;
+  if ((g?.draw !== 1 && g?.draw !== 3) || !isSeed(g.seed) || !t || !Array.isArray(g.history))
+    return false;
   if (
     !Array.isArray(t.stock) ||
     !Array.isArray(t.waste) ||

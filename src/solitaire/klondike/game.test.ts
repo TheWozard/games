@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { isGame, newGame, reducer, type Game } from './game';
+import { dealt, isGame, newGame, reducer, replayOf, type Game } from './game';
 import type { Table } from './logic';
 
 const card = (rank: number, suit: number) => suit * 13 + rank - 1;
+
+describe('dealing', () => {
+  it('deals the same cards from the same seed, and the save needs one', () => {
+    const g = newGame(3);
+    expect(dealt(replayOf(g)).table).toEqual(g.table);
+    expect(newGame(3, g.seed + 1).table).not.toEqual(g.table);
+    expect(isGame({ ...g, seed: undefined })).toBe(false);
+  });
+});
 
 describe('reducer', () => {
   it('draws from the stock and undoes', () => {
@@ -42,7 +51,7 @@ describe('reducer', () => {
     tableau[5].up = [card(1, 1)];
     tableau[6].up = [card(1, 2)];
     table.foundations[3] = 1; // ♣ Ace already home
-    let g: Game = { draw: 1, table, history: [], moves: 0, done: false };
+    let g: Game = { draw: 1, seed: 1, table, history: [], moves: 0, done: false };
     expect(isGame(g)).toBe(true);
     g = reducer(g, { type: 'tap', source: { from: 'tableau', col: 4, index: 0 } });
     expect(g.done).toBe(true);

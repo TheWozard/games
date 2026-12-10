@@ -2,28 +2,32 @@
   import { untrack } from 'svelte';
   import CardFace from '../../shared/CardFace.svelte';
   import { cardName, isRed, SUITS } from '../../shared/cards';
-  import GameScreen from '../../shared/GameScreen.svelte';
+  import GameScreen2 from '../../shared/GameScreen2.svelte';
   import { attachPan } from '../../shared/pan';
+  import { formatSeed } from '../../shared/seed';
   import { createShake } from '../../shared/shake.svelte';
-  import { loadJSON, saveJSON } from '../../shared/storage';
+  import { saveJSON } from '../../shared/storage';
   import VariantPicker from '../../shared/VariantPicker.svelte';
-  import { GAMES, KLONDIKE, parse, type VariantProps } from '../variants';
-  import { isGame, newGame, reducer, STORAGE_KEY, type Action } from './game';
+  import { dealKlondike } from '../background';
+  import { GAMES, KLONDIKE, parse, waitOf, type VariantProps } from '../variants';
+  import {
+    nextDeal,
+    reducer,
+    replayOf,
+    STORAGE_KEY,
+    type Action,
+    type Deal,
+    type Game,
+  } from './game';
   import { bestTarget, type Card, type Draw, type Source } from './logic';
 
-  let { start: first, onswitch }: VariantProps = $props();
-  // The New dialog's pick, "<variant>:<setting>", starting on this game each time it opens.
+  let { initial, onswitch }: VariantProps<Game> = $props();
+  // Customize's pick, "<variant>:<setting>", starting on this game each time it opens.
   let pickerOpens = $state(0);
   let pick = $state('');
 
   const isDraw = (s: string | undefined) => s === '1' || s === '3';
-  let game = $state.raw(
-    untrack(() =>
-      isDraw(first) ?
-        newGame(Number(first) as Draw)
-      : (loadJSON(STORAGE_KEY, isGame) ?? newGame(1)),
-    ),
-  );
+  let game = $state.raw(untrack(() => initial));
   // Cards glide between places only once the player has moved: not while the page lays out.
   let animate = $state(false);
   const dispatch = (action: Action) => {
@@ -181,22 +185,43 @@
     dispatch({ type: 'tap', source: p.source });
   }
 
-  function start(value: string) {
-    if (value !== 'start') return;
-    const choice = parse(pick);
-    if (!choice) return;
-    if (choice.variant !== 'klondike') onswitch(pick);
-    else if (isDraw(choice.setting)) deal(newGame(Number(choice.setting) as Draw));
+  function start(value: string): Promise<unknown> {
+    const choice = value === 'start' ? parse(pick) : null;
+    if (choice && choice.variant !== 'klondike') return onswitch(pick);
+    if (choice && isDraw(choice.setting)) return deal(nextDeal(Number(choice.setting) as Draw));
+    return Promise.resolve();
   }
 
-  function deal(next: typeof game) {
-    game = next;
-    scrollX = null; // a new deal opens with the columns centered
-  }
+  // Every deal is made in a worker (../background.ts), and opens with the columns centered.
+  const deal = (next: Deal) =>
+    dealKlondike(next).then((g) => {
+      game = g;
+      scrollX = null;
+    });
+
+  // What the menu's Details copies: what deals these cards again.
+  const puzzle = $derived(`${formatSeed(game.seed)} · Klondike · draw ${game.draw}`);
+
+  // Dev menu entries (../DevMenu.svelte): loaded by the dev server only, so a build leaves them out.
+  let DevMenu = $state.raw<typeof import('../DevMenu.svelte').default>();
+  if (import.meta.env.DEV) void import('../DevMenu.svelte').then((m) => (DevMenu = m.default));
+  const win = () => {
+    animate = true;
+    game = {
+      ...game,
+      table: {
+        stock: [],
+        waste: [],
+        foundations: [13, 13, 13, 13],
+        tableau: game.table.tableau.map(() => ({ down: [], up: [] })),
+      },
+      done: true,
+    };
+  };
 
   function onKey(e: KeyboardEvent) {
     if (document.querySelector('dialog[open]')) return;
-    // Space or D draws from the stock (GameScreen handles Ctrl/Cmd+Z).
+    // Space or D draws from the stock (GameScreen2 handles Ctrl/Cmd+Z).
     if (e.key === ' ' || e.key === 'd') {
       e.preventDefault();
       dispatch({ type: 'stock' });
@@ -206,24 +231,28 @@
 
 <svelte:document onkeydown={onKey} />
 
-<GameScreen
+<GameScreen2
   canUndo={!game.done && game.history.length > 0}
   finished={game.done}
-  onnext={() => deal(newGame(game.draw))}
+  onnext={() => deal(nextDeal(game.draw))}
   onopennew={() => {
     pick = `klondike:${game.draw}`;
     pickerOpens++;
   }}
   onstart={start}
   onundo={() => dispatch({ type: 'undo' })}
+  {puzzle}
   subtitle="Klondike · {KLONDIKE[game.draw]}"
   title="Solitaire"
-  wide
+  wait={waitOf(pick)}
 >
   {#snippet picker()}
     {#key pickerOpens}<VariantPicker games={GAMES} bind:value={pick} />{/key}
   {/snippet}
-  <div class="board-area">
+  {#snippet dev()}
+    {#if DevMenu}<DevMenu replay={() => deal(replayOf(game))} {win} />{/if}
+  {/snippet}
+  <div class="board-area card-area">
     <div
       bind:this={table}
       style:--cw="{cw}px"
@@ -281,4 +310,4 @@
       {/each}
     </div>
   </div>
-</GameScreen>
+</GameScreen2>

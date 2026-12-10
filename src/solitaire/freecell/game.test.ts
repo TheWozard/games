@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isGame, newGame, reducer, type Game } from './game';
+import { dealt, isGame, newGame, reducer, replayOf, type Game } from './game';
 import { bestTarget, solve, type Source } from './logic';
 
 /** Some move a tap would make, if any. */
@@ -11,6 +11,15 @@ function someTap(g: Game): null | Source {
   }
   return null;
 }
+
+describe('dealing', () => {
+  it('deals the same cards from the same seed, and the save needs one', () => {
+    const g = newGame('classic');
+    expect(dealt(replayOf(g)).table).toEqual(g.table);
+    expect(newGame('classic', g.seed + 1).table).not.toEqual(g.table);
+    expect(isGame({ ...g, seed: -1 })).toBe(false);
+  });
+});
 
 describe('reducer', () => {
   it('taps, undoes, and returns the same game when nothing moves', () => {
