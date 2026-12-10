@@ -1,6 +1,6 @@
 import '../shared/app';
 import './gradient.css';
 import { mountGame } from '../shared/mount';
-import Gradient from './Gradient.svelte';
+import App from './App.svelte';
 
-mountGame(Gradient);
+mountGame(App);

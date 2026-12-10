@@ -64,9 +64,10 @@
     `${formatSeed(game.seed)} · FreeCell · ${DIFFICULTIES[game.difficulty].label}`,
   );
 
-  // Dev menu entries (../DevMenu.svelte): loaded by the dev server only, so a build leaves them out.
-  let DevMenu = $state.raw<typeof import('../DevMenu.svelte').default>();
-  if (import.meta.env.DEV) void import('../DevMenu.svelte').then((m) => (DevMenu = m.default));
+  // Dev menu entries (../../shared/DevMenu.svelte): loaded by the dev server only, so a build leaves them out.
+  let DevMenu = $state.raw<typeof import('../../shared/DevMenu.svelte').default>();
+  if (import.meta.env.DEV)
+    void import('../../shared/DevMenu.svelte').then((m) => (DevMenu = m.default));
   const win = () => {
     animate = true;
     game = {

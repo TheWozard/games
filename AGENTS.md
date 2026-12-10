@@ -36,7 +36,7 @@ src/
     settings.ts         how games look, set in the Display dialog from a game's menu (key games.settings.v1)
     Dialog.svelte       native modal <dialog>; buttons inside close it with their value
     GameScreen.svelte   every game's frame: header bar, <main class="play">, Next, New dialog, Ctrl+Z
-    GameScreen2.svelte  its next version (Mahjong, Solitaire, Grid so far): fixed header with a menu (New, Customize, the game's
+    GameScreen2.svelte  its next version (Mahjong, Solitaire, Gradient, Grid so far): fixed header with a menu (New, Customize, the game's
                         sections, the puzzle's seed/id), a stage holding only the board, controls floating over it
     ZoomStage.svelte, zoom.ts   GameScreen2's stage for a game that gives a `board` size: drawn at that
                         size (comfortable, never shrunk to start), it pans both ways and zooms (drag,
@@ -44,7 +44,8 @@ src/
                         and pans until an edge of the board is a quarter (side to side) or a third (up and down) of
                         the way across; centered above the bottom inset (`--safe-bottom`)
                         dev-only menu entries: a `dev` snippet, from a component loaded behind
-                        `import.meta.env.DEV` so builds leave it out (see src/mahjong/DevMenu.svelte)
+                        `import.meta.env.DEV` so builds leave it out (see src/mahjong/DevMenu.svelte; src/shared/DevMenu.svelte
+                        is just Win and Replay Deal, for any game that needs no more)
     NewDialog.svelte    the New Game dialog both frames open
     ui/                 standard pieces; use them rather than writing the markup again:
                         IconButton (round, header), MenuItem / MenuSection (GameScreen2's menu),

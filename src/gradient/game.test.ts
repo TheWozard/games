@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { fromSaved, isGame, describe as label, lines, newGame, reducer, type Game } from './game';
+import {
+  dealt,
+  isGame,
+  describe as label,
+  lines,
+  newGame,
+  reducer,
+  replayOf,
+  type Game,
+} from './game';
 
 /** Puts each tile home with as few swaps as it takes. */
 function solve(g: Game): Game {
@@ -66,13 +75,11 @@ describe('reducer', () => {
     expect(label({ size: 'medium', pattern: 'border' })).toBe('5×7 · Border');
   });
 
-  it('upgrades a game saved with the old three levels', () => {
-    const g = newGame({ size: 'large', pattern: 'corners' });
-    const { size: _s, pattern: _p, ...rest } = g;
-    const old = JSON.parse(JSON.stringify({ ...rest, difficulty: 'hard' }));
-    expect(fromSaved(old)).toEqual(g);
-    expect(fromSaved({ ...old, difficulty: 'extreme' })).toBeNull();
-    expect(fromSaved(null)).toBeNull();
-    expect(fromSaved(JSON.parse(JSON.stringify(g)))).toEqual(g);
+  it('makes the same tiles from the same seed, and the save needs one', () => {
+    const g = newGame({ size: 'large', pattern: 'scattered' });
+    expect(dealt(replayOf(g))).toEqual(g);
+    expect(newGame({ size: 'large', pattern: 'scattered' }, g.seed + 1).order).not.toEqual(g.order);
+    expect(isGame({ ...g, seed: undefined })).toBe(false);
+    expect(isGame(null)).toBe(false);
   });
 });

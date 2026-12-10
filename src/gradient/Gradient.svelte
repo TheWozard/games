@@ -1,41 +1,60 @@
+<!--
+  Gradient's screen, on GameScreen2 without a `board` size: ZoomStage would take a one-finger drag
+  to pan, and here a drag moves a tile. So the board fits the stage, as on GameScreen.
+
+  Two ways to swap: tap one tile, then another; or drag a tile, which follows the finger, onto
+  another (the one under the finger is ringed), and let go. Dropped anywhere else, it glides back.
+-->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { flip } from 'svelte/animate';
-  import GameScreen from '../shared/GameScreen.svelte';
-  import { loadJSON, saveJSON } from '../shared/storage';
+  import GameScreen2 from '../shared/GameScreen2.svelte';
+  import { formatSeed } from '../shared/seed';
+  import { saveJSON } from '../shared/storage';
   import Choice from '../shared/ui/Choice.svelte';
   import PickGroup from '../shared/ui/PickGroup.svelte';
   import { slidePick } from '../shared/ui/slide';
+  import { dealInBackground } from './background';
   import {
-    DEFAULT,
     describe,
-    fromSaved,
     lines,
-    newGame,
+    nextDeal,
     reducer,
+    replayOf,
     STORAGE_KEY,
     type Action,
+    type Deal,
+    type Game,
     type Settings,
   } from './game';
   import { fixedTiles, palette, PATTERNS, SIZES, toCss, type Pattern, type Size } from './logic';
 
-  const anything = (_value: unknown): _value is unknown => true;
-  let game = $state.raw(fromSaved(loadJSON(STORAGE_KEY, anything)) ?? newGame(DEFAULT));
+  // The game to start on: the saved one, or one App.svelte made.
+  let { initial }: { initial: Game } = $props();
+  let game = $state.raw(untrack(() => initial));
   const dispatch = (action: Action) => (game = reducer(game, action));
 
   const colors = $derived(palette(game.cols, game.rows, game.corners).map(toCss));
   const label = $derived(describe(game));
   const marks = $derived(lines(game));
 
-  // What the New dialog has picked so far; it opens on the current game's settings.
-  let choice = $state<Settings>({ ...DEFAULT });
+  // What Customize has picked so far; it opens on the current game's settings.
+  let choice = $state<Settings>({ size: 'small', pattern: 'checker' });
 
   $effect(() => saveJSON(STORAGE_KEY, game));
 
-  const start = (settings: Settings) => (game = newGame(settings));
+  // Every puzzle is made in a worker (background.ts).
+  const deal = (next: Deal) => dealInBackground(next).then((g) => (game = g));
 
-  function askNew() {
-    choice = { size: game.size, pattern: game.pattern };
-  }
+  // What the menu's Details copies: what makes these tiles again.
+  const puzzle = $derived(`${formatSeed(game.seed)} · ${label}`);
+
+  // Dev menu entries (../shared/DevMenu.svelte): loaded by the dev server only, so a build leaves them out.
+  let DevMenu = $state.raw<typeof import('../shared/DevMenu.svelte').default>();
+  if (import.meta.env.DEV)
+    void import('../shared/DevMenu.svelte').then((m) => (DevMenu = m.default));
+  const win = () =>
+    (game = { ...game, order: game.order.map((_, pos) => pos), selected: null, done: true });
 
   // Tiny previews of each pattern in the dialog (Scattered uses a fixed example).
   const PREVIEW = { cols: 4, rows: 5 };
@@ -48,49 +67,83 @@
     ]),
   ) as Record<Pattern, boolean[]>;
 
-  // Drag a tile onto another to swap them; a press that doesn't move is an ordinary tap.
-  let dragFrom: null | number = null;
-  let dragged = false;
+  // ---- Taps and drags ----
+  // A press on a loose tile that moves a little becomes a drag: the tile follows the finger, and
+  // letting go over another loose tile swaps the two (the swap animates from where it was
+  // dropped). A press that doesn't move is an ordinary tap, and the click after a drag is ignored.
+
+  let board = $state<HTMLDivElement>();
+  let press: null | { id: number; pos: number; x: number; y: number } = null;
+  let drag = $state<null | { dx: number; dy: number; from: number; over: null | number }>(null);
+  let swallowClick = false;
+
+  /** The loose tile under a point, other than `from`; null if none. */
+  function tileAt(x: number, y: number, from: number): null | number {
+    const r = board?.getBoundingClientRect();
+    if (!r) return null;
+    const c = Math.floor(((x - r.left) / r.width) * game.cols);
+    const row = Math.floor(((y - r.top) / r.height) * game.rows);
+    if (c < 0 || c >= game.cols || row < 0 || row >= game.rows) return null;
+    const pos = row * game.cols + c;
+    return pos === from || game.fixed[pos] ? null : pos;
+  }
 
   function pointerDown(e: PointerEvent, pos: number) {
-    dragFrom = game.fixed[pos] ? null : pos;
-    dragged = false;
-    (e.currentTarget as Element).releasePointerCapture?.(e.pointerId);
+    swallowClick = false;
+    if (game.done || game.fixed[pos] || press) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    press = { id: e.pointerId, pos, x: e.clientX, y: e.clientY };
+  }
+
+  function pointerMove(e: PointerEvent) {
+    if (e.pointerId !== press?.id) return;
+    const dx = e.clientX - press.x;
+    const dy = e.clientY - press.y;
+    if (!drag && Math.hypot(dx, dy) < 6) return;
+    if (!drag) board?.setPointerCapture?.(e.pointerId);
+    drag = { from: press.pos, dx, dy, over: tileAt(e.clientX, e.clientY, press.pos) };
   }
 
   function pointerUp(e: PointerEvent) {
-    if (dragFrom === null) return;
-    const target = document
-      .elementFromPoint(e.clientX, e.clientY)
-      ?.closest<HTMLElement>('[data-pos]');
-    const to = target ? Number(target.dataset.pos) : null;
-    if (to !== null && to !== dragFrom && !game.fixed[to]) {
-      dragged = true;
-      dispatch({ type: 'swap', from: dragFrom, to });
+    if (e.pointerId !== press?.id) return;
+    if (drag) {
+      swallowClick = true;
+      if (drag.over !== null) dispatch({ type: 'swap', from: drag.from, to: drag.over });
     }
-    dragFrom = null;
+    press = null;
+    drag = null;
+  }
+
+  function cancel() {
+    press = null;
+    drag = null;
   }
 
   function click(pos: number) {
-    if (dragged) {
-      dragged = false;
+    if (swallowClick) {
+      swallowClick = false;
       return;
     }
     dispatch({ type: 'tap', pos });
   }
+
+  /** Which corner of the board a position is, so a finished board keeps its rounded corners. */
+  const corner = (pos: number) => ({
+    'corner-tl': pos === 0,
+    'corner-tr': pos === game.cols - 1,
+    'corner-bl': pos === game.cols * (game.rows - 1),
+    'corner-br': pos === game.cols * game.rows - 1,
+  });
 </script>
 
-<svelte:document onpointerup={pointerUp} />
-
-<GameScreen
+<GameScreen2
   canUndo={!game.done && game.history.length > 0}
   finished={game.done}
-  onnext={() => (game = newGame({ size: game.size, pattern: game.pattern }))}
-  onopennew={askNew}
-  onstart={(value) => {
-    if (value === 'start') start(choice);
-  }}
+  onnext={() => deal(nextDeal(game))}
+  onopennew={() => (choice = { size: game.size, pattern: game.pattern })}
+  onstart={(value) => (value === 'start' ? deal(nextDeal(choice)) : Promise.resolve())}
   onundo={() => dispatch({ type: 'undo' })}
+  {puzzle}
   subtitle={label}
   title="Gradient"
 >
@@ -133,20 +186,43 @@
       {/each}
     </div>
   {/snippet}
+  {#snippet dev()}
+    {#if DevMenu}<DevMenu replay={() => deal(replayOf(game))} {win} />{/if}
+  {/snippet}
 
   <!-- The board, with a marker beside each row and under each column that lights up when that
        line is all in place. Lines made only of fixed tiles are always right, so they get none. -->
-  <div class="board-area">
+  <div class="board-area gradient-area">
     <div
       style:--cols={game.cols}
       style:--rows={game.rows}
       class={['gradient-wrap', { done: game.done }]}
     >
-      <div class="gradient-board" aria-label="Gradient tiles" role="group">
+      <div
+        bind:this={board}
+        class="gradient-board"
+        aria-label="Gradient tiles"
+        onlostpointercapture={cancel}
+        onpointercancel={cancel}
+        onpointermove={pointerMove}
+        onpointerup={pointerUp}
+        role="group"
+      >
         {#each game.order as id, pos (id)}
+          {@const lifted = drag?.from === pos}
           <button
             style:background={colors[id]}
-            class={['tile', { fixed: game.fixed[pos], selected: game.selected === pos }]}
+            style:transform={lifted ? `translate(${drag!.dx}px, ${drag!.dy}px) scale(1.08)` : null}
+            class={[
+              'tile',
+              corner(pos),
+              {
+                fixed: game.fixed[pos],
+                selected: game.selected === pos && !lifted,
+                dragging: lifted,
+                target: drag?.over === pos,
+              },
+            ]}
             aria-label={game.fixed[pos] ? 'Fixed tile' : 'Tile'}
             aria-pressed={game.selected === pos}
             data-pos={pos}
@@ -169,4 +245,4 @@
       </div>
     </div>
   </div>
-</GameScreen>
+</GameScreen2>

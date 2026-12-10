@@ -1,4 +1,6 @@
-// Gradient game state and moves, as a pure reducer.
+// Gradient game state and moves, as a pure reducer. A puzzle is made from its settings and a seed,
+// so the same one comes out wherever it's made (in a worker: background.ts, or on the page).
+import { isSeed, newSeed, seeded } from '../shared/seed';
 import {
   corners,
   fixedTiles,
@@ -28,6 +30,8 @@ export interface Game extends Settings {
   history: [number, number][]; // swaps made, for undo
   order: number[]; // tile id at each position; a tile's id is its home position
   rows: number;
+  /** What the puzzle was made from: the same settings and seed make the same tiles. */
+  seed: number;
   selected: null | number; // position of the first tile picked for a swap
 }
 
@@ -36,29 +40,41 @@ export type Action =
 
 export const DEFAULT: Settings = { size: 'small', pattern: 'checker' };
 
-export function newGame({ size, pattern }: Settings): Game {
+/** A new game; the same settings and seed always make the same tiles. */
+export function newGame({ size, pattern }: Settings, seed = newSeed()): Game {
   const { cols, rows } = SIZES[size];
-  const fixed = fixedTiles(cols, rows, pattern);
+  const random = seeded(seed);
+  const fixed = fixedTiles(cols, rows, pattern, random);
   return {
     size,
     pattern,
+    seed,
     cols,
     rows,
-    corners: corners(),
+    corners: corners(random),
     fixed,
-    order: shuffled(fixed),
+    order: shuffled(fixed, random),
     selected: null,
     history: [],
     done: false,
   };
 }
 
+/** What a new game is made from: picked on the page, made in a worker (background.ts). */
+export interface Deal extends Settings {
+  seed: number;
+}
+
+export const nextDeal = ({ size, pattern }: Settings): Deal => ({ size, pattern, seed: newSeed() });
+export const replayOf = (g: Game): Deal => ({ size: g.size, pattern: g.pattern, seed: g.seed });
+export const dealt = ({ seed, ...settings }: Deal): Game => newGame(settings, seed);
+
 export const describe = ({ size, pattern }: Settings) =>
   `${SIZES[size].cols}×${SIZES[size].rows} · ${PATTERNS[pattern].label}`;
 
 export function isGame(value: unknown): value is Game {
   const g = value as null | Partial<Game>;
-  if (!isSize(g?.size) || !isPattern(g.pattern)) return false;
+  if (!isSize(g?.size) || !isPattern(g.pattern) || !isSeed(g.seed)) return false;
   const { cols, rows } = SIZES[g.size];
   const n = cols * rows;
   return (
@@ -124,22 +140,4 @@ export function lines(g: Game): { cols: Line[]; rows: Line[] } {
     rows: range(g.rows).map((r) => line(range(g.cols).map((c) => r * g.cols + c))),
     cols: range(g.cols).map((c) => line(range(g.rows).map((r) => r * g.cols + c))),
   };
-}
-
-/** What earlier versions (with three fixed levels) saved, mapped to the matching settings. */
-const OLD_LEVELS: Record<string, Settings> = {
-  easy: { size: 'small', pattern: 'checker' },
-  medium: { size: 'medium', pattern: 'border' },
-  hard: { size: 'large', pattern: 'corners' },
-};
-
-/** A saved game in the current shape, upgrading one saved by an earlier version; else null. */
-export function fromSaved(value: unknown): Game | null {
-  if (isGame(value)) return value;
-  const old = value as null | { difficulty?: unknown };
-  if (typeof old?.difficulty !== 'string' || !Object.hasOwn(OLD_LEVELS, old.difficulty))
-    return null;
-  const { difficulty, ...rest } = old as { difficulty: string };
-  const upgraded = { ...rest, ...OLD_LEVELS[difficulty] };
-  return isGame(upgraded) ? upgraded : null;
 }
