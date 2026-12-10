@@ -2168,6 +2168,93 @@
         </div>
       </li>
     </ul>
+    <h2 class="group">Arcade</h2>
+    <ul class="games">
+      <li>
+        <a class="game" href="orbs/">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <circle cx="9" cy="8" r="5" fill="#e5534b" />
+            <circle cx="19" cy="8" r="5" fill="#4f8ef7" />
+            <circle cx="29" cy="8" r="5" fill="#4f8ef7" />
+            <circle cx="39" cy="8" r="5" fill="#e8c547" />
+            <circle cx="14" cy="16.7" r="5" fill="#3fb67a" />
+            <circle cx="24" cy="16.7" r="5" fill="#e5534b" />
+            <circle cx="34" cy="16.7" r="5" fill="#e8c547" />
+            <path
+              d="M24 38 L36 27"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-dasharray="1 4"
+            />
+            <circle cx="24" cy="40" r="5" fill="#e8c547" />
+          </svg>
+          <div>
+            <strong>Orbs</strong
+            ><span>Launch orbs to pop three or more of a color before the rows reach you.</span>
+          </div>
+        </a>
+        <button class="info" type="button" popovertarget="how-orbs" aria-label="How to play Orbs">
+          i
+        </button>
+        <div class="how" id="how-orbs" popover>
+          <div class="how-box">
+            <h2>Orbs</h2>
+            <p class="how-goal">
+              Score as much as you can before the orbs hang below the line by the launcher.
+            </p>
+            <h3 class="pick-title">Rules</h3>
+            <ul>
+              <li>
+                A launched orb flies straight, bounces off the sides, and sticks where it first
+                touches an orb or the top.
+              </li>
+              <li>Three or more of a color touching pop. Orbs left hanging from nothing fall.</li>
+              <li>
+                Every few shots that pop nothing (the dots by the launcher), a new row pushes in
+                from the top.
+              </li>
+              <li>
+                Popped orbs score, fallen ones score more the more fall at once, and popping on shot
+                after shot multiplies it. Clear the board for a bonus and a fresh one.
+              </li>
+              <li>There’s no undo: every shot counts.</li>
+            </ul>
+            <h3 class="pick-title">How to Play</h3>
+            <ul>
+              <li>
+                Drag above the launcher to aim along the dashed line, and let go to launch. Let go
+                below the launcher to cancel.
+              </li>
+              <li>A tap aims; tap the same spot again to launch.</li>
+              <li>Tap the launcher to swap its orb with the next one.</li>
+            </ul>
+            <button
+              class="dialog-close"
+              type="button"
+              popovertarget="how-orbs"
+              popovertargetaction="hide"
+              aria-label="Close"
+              title="Close"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </li>
+    </ul>
     <script>
       // Games or tools: the wrench in the header switches the list, and the page remembers which
       // for the session. Coming back from a page (../#grid) shows the list holding its card. A plain

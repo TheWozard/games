@@ -32,6 +32,7 @@
   import PickGroup from '../../shared/ui/PickGroup.svelte';
   import PickList from '../../shared/ui/PickList.svelte';
   import { slidePick } from '../../shared/ui/slide';
+  import Slider from '../../shared/ui/Slider.svelte';
   import Toggle from '../../shared/ui/Toggle.svelte';
   import type { Wait } from '../../shared/wait';
 
@@ -60,6 +61,10 @@
   let level = $state('medium');
   const SIZES = ['Small', 'Medium', 'Large', 'Huge'];
   let size = $state('Small');
+
+  // Slider: a number along a range
+  let shots = $state(8);
+  let volume = $state(40);
 
   // Toggles: each on or off by itself
   let rules = $state({ squares: false, rings: true });
@@ -169,6 +174,28 @@
         <Choice label={s} onclick={() => note(`Size: ${(size = s)}`)} pressed={size === s} />
       {/each}
     </PickGroup>
+  </section>
+
+  <section class="dialog-like">
+    <h2>Slider</h2>
+    <p>A number along a range: the value by the heading, what each end means beneath.</p>
+    <Slider
+      ends={['harder', 'easier']}
+      max={10}
+      min={3}
+      oninput={(n) => note(`Shots per Row: ${n}`)}
+      title="Shots per Row"
+      bind:value={shots}
+    />
+    <Slider
+      format={(n) => `${n}%`}
+      max={100}
+      min={0}
+      oninput={(n) => note(`Volume: ${n}%`)}
+      step={5}
+      title="Volume"
+      bind:value={volume}
+    />
   </section>
 
   <section class="dialog-like">

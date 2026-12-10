@@ -18,6 +18,7 @@ Games:
 - [Color Sort](src/sort/): pour colored layers between tubes until each holds one color, with optional mystery layers and tall tubes; every deal is checked to be sortable.
 - [Solitaire](src/solitaire/): Klondike (draw 1 or 3), FreeCell (two to four free cells) or Spider (one, two or four suits), picked when you start a game; tap a card to send it to its best move, and every deal is checked winnable by a solver in a Web Worker.
 - [Sliding Blocks](src/blocks/): slide blocks to free the red one; Classic, Pillars (fixed squares), Big (8×8) and Two Keys (a second block leaves through the bottom); 100 pre-made levels for each (10 Easy, then 30 Medium, then 60 Hard), chosen for how interesting their shortest solutions are, played in order or picked by number, with the fewest moves shown.
+- [Orbs](src/orbs/): an endless score attack: launch colored orbs, bouncing off the walls, to pop groups of three or more and drop whatever hangs from them, before the rows pushing in from the top reach the launcher; 4, 5 or 6 colors and a new row every 3 to 10 shots that pop nothing (a slider), picked separately; the menu's Stats lists the last 20 games; no undo.
 - [Mahjong](src/mahjong/): tile-matching solitaire at three difficulties (Zen, Balance, Focus) on twenty original layouts and 66 classics from KMahjongg and GNOME Mahjongg, one or a pool of several; deals are built by playing backwards, so every one can be cleared, made in a Web Worker, and graded by how often careless play still clears them.
 
 Tools (the wrench at the top right of the game list):

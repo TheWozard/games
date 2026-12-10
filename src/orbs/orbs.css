@@ -1,0 +1,107 @@
+/* This run's score, in the header. */
+.orbs-score {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The stage's space, less a margin, clear of the home indicator (the stage runs under it). */
+.orbs-area {
+  padding: 8px 12px calc(16px + var(--safe-bottom));
+}
+
+/* Sized in board units by its viewBox; --ratio is its width over its height (Orbs.svelte). */
+.orbs-board {
+  /* The aim line and the outline where a shot would settle: one thickness and one dash, in
+     screen pixels. */
+  --aim-width: 3px;
+  /* The outline's dashes are fitted around it by Orbs.svelte, whose DASH_PERIOD is this dash and
+     gap added together: change both. */
+  --aim-dash: 8 8;
+  width: min(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  touch-action: none;
+  cursor: crosshair;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.orbs-board.over {
+  cursor: default;
+}
+
+/* The line orbs mustn't hang below: solid, and quiet. */
+.orbs-deadline {
+  stroke: var(--line);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+/* Where the orb would settle (Display: Aim Line, Orb): a dashed outline like the aim line, filled
+   with the page's background, so it reads as a place rather than an orb. */
+.orbs-ghost {
+  fill: var(--bg);
+  stroke: var(--muted);
+  stroke-width: var(--aim-width);
+  stroke-linecap: round;
+  stroke-dasharray: var(--aim-dash);
+  vector-effect: non-scaling-stroke;
+}
+.orbs-guide {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: var(--aim-width);
+  stroke-linecap: round;
+  stroke-dasharray: var(--aim-dash);
+  vector-effect: non-scaling-stroke;
+}
+
+/* An orb is placed by its transform (in board units), and glides when the rows move down. */
+.orbs-board .orb {
+  transition: transform 0.25s ease;
+}
+.orbs-board .orb.flying {
+  transition: none;
+}
+.orbs-board .orbs-launcher {
+  cursor: pointer;
+}
+.orbs-shot {
+  fill: var(--muted);
+}
+.orbs-shot.used {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Stats (from the menu): the last runs, newest first, a score and the run's settings on a line. */
+.orbs-stats ol {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.orbs-stats li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.orbs-stats li:last-child {
+  border-bottom: 0;
+}
+.orbs-stats li strong {
+  font-variant-numeric: tabular-nums;
+}
+.orbs-stats li span,
+.orbs-none {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.orbs-none {
+  margin: 0;
+}

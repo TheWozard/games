@@ -36,7 +36,7 @@ src/
     settings.ts         how games look, set in the Display dialog from a game's menu (key games.settings.v1)
     Dialog.svelte       native modal <dialog>; buttons inside close it with their value
     GameScreen.svelte   every game's frame: header bar, <main class="play">, Next, New dialog, Ctrl+Z
-    GameScreen2.svelte  its next version (Mahjong, Solitaire, Gradient, Grid so far): fixed header with a menu (New, Customize, the game's
+    GameScreen2.svelte  its next version (Mahjong, Solitaire, Gradient, Orbs, Grid so far): fixed header with a menu (New, Customize, the game's
                         sections, the puzzle's seed/id), a stage holding only the board, controls floating over it
     ZoomStage.svelte, zoom.ts   GameScreen2's stage for a game that gives a `board` size: drawn at that
                         size (comfortable, never shrunk to start), it pans both ways and zooms (drag,
@@ -51,6 +51,7 @@ src/
                         IconButton (round, header), MenuItem / MenuSection (GameScreen2's menu),
                         Button (.btn, `primary`, `small`), PickGroup + Choice (a New Game group of
                         tiles), Toggle (a check box tile, with an optional detail line and `aside`),
+                        Slider (a number along a range, its value by the heading: Orbs' shots per row),
                         PickList (a long list of Toggles, any number on, drawn like a PickGroup,
                         with a row of filter Chips at its top: Mahjong's layouts)
                         Try them all at /dev/ui/ (`just dev`; src/dev/ui/), which logs every tap
@@ -82,6 +83,8 @@ Games: `sudoku` (Classic, Killer and Jigsaw, one page: `src/sudoku/classic/`, `s
 and `src/sudoku/jigsaw/`, all on `GridPlay`, switched by `App.svelte`; `src/killer/` only forwards old links), `mines`, `bridges`, `gradient`, `untangle`,
 `mahjong`, `loop`, `sort` (Color Sort), `flow`, `nonogram`, `shading` (Star Battle, Nurikabe, Hitori
 and Light Up, one page: `src/shading/<game>/`, all on `ShadePlay`, switched by `App.svelte`),
+`orbs` (an endless score attack: no win, a run ends in a loss; colors and shots per row are picked
+separately, and the menu's Stats lists the last 20 runs that ended, `games.orbs.runs.v1`),
 `solitaire` (Klondike, FreeCell and Spider, one page:
 `src/solitaire/klondike/`, `src/solitaire/freecell/` and `src/solitaire/spider/`, switched by
 `App.svelte`, all dealt by one worker, `src/solitaire/worker.ts`; `src/freecell/` only forwards old
@@ -120,8 +123,9 @@ cards are marked `data-view="tools"` in `src/index.html`, and a tool page is oth
 - **Every puzzle must be solvable, and where the genre expects it, uniquely.** Sudoku, Killer,
   Bridges, Flow: unique solution, checked by a solver. Nonogram: the line solver finishes it. Shading's four: unique answer, checked by a solver. Mines: no guessing needed, checked by a
   deduction-only solver. Mahjong: dealt by playing backwards, so it can always be cleared.
-  Untangle: built from a planar arrangement. Klondike, FreeCell, Spider: deals a solver can win. Tests must
-  prove this, not assume it.
+  Untangle: built from a planar arrangement. Klondike, FreeCell, Spider: deals a solver can win.
+  Orbs: endless, so nothing to prove solvable; tests cover where a shot sticks, what pops and
+  falls, and that the same seed and shots play the same. Tests must prove this, not assume it.
 - **Difficulty is what a puzzle asks of the player.** Classic Sudoku's is the techniques it needs,
   not how many givens it has: `src/sudoku/classic/grade.ts` solves like a person, and the
   generator keeps only puzzles that need the difficulty's own tier. Mahjong's is how forgiving a
@@ -232,13 +236,15 @@ cards are marked `data-view="tools"` in `src/index.html`, and a tool page is oth
   (Classic / Riichi), Tile Faces (Full / Inset) and Blocked Tiles (Dimmed / Plain). Grid, a tool with
   no rules to change, keeps three per group of marks (numbers, letters, symbols) there: the notes
   writing a mark clears (Keep / Lines / Grid), Notes (off: Notes writes that group's marks
-  instead), Highlight and Faded.
+  instead), Highlight and Faded. Orbs has one: Aim Line (Full, to where a shot first touches /
+  Short, just its start / Orb, Full plus a gray orb where it would settle).
 - **Calm by default:** no timers, and no messages when a game ends: the finished board stays on
   screen and a floating **Next** button (`GameScreen`'s `finished` / `onnext`) appears, starting
   another puzzle with the same settings; **+** (New) is for changing them. Zen games (Gradient, Untangle, Mahjong) also have no fail state.
 - **No hints, in any game.** The player works every puzzle out alone; don't add a hint button or
   anything that reveals a move, even where a solver could supply one.
-- **Undo everywhere except Mines.** Mines is about the risk of a wrong tap, so a mistake stands.
+- **Undo everywhere except Mines and Orbs.** Mines is about the risk of a wrong tap, so a mistake
+  stands; Orbs is a score attack, so every shot counts.
 - **Relative URLs only.** The site lives under `/games/`. Link between pages with `../`. Reference
   files in `public/` root-relative (`/icons/icon.svg`); the build rewrites them.
 

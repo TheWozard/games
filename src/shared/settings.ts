@@ -29,6 +29,9 @@ export const CHOICES = {
   gridNumbersFaded: ['off', 'on'],
   gridLettersFaded: ['off', 'on'],
   gridSymbolsFaded: ['off', 'on'],
+  /** Orbs: the aim line shows only its start, all the way to where the orb touches, or that with a
+   * gray orb where it would settle. */
+  orbsAim: ['full', 'short', 'orb'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type Settings = { -readonly [K in keyof typeof CHOICES]: (typeof CHOICES)[K][number] };
