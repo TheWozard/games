@@ -202,7 +202,11 @@
         bind:this={board}
         class="gradient-board"
         aria-label="Gradient tiles"
-        onlostpointercapture={cancel}
+        onlostpointercapture={(e) => {
+          // A touch is captured to the tile it lands on, and taking it for the board as a drag
+          // starts makes that tile lose it: only the board's own loss ends the drag.
+          if (e.target === board) cancel();
+        }}
         onpointercancel={cancel}
         onpointermove={pointerMove}
         onpointerup={pointerUp}
