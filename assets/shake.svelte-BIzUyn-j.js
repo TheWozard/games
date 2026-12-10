@@ -1,0 +1,1 @@
+import{mt as e,pt as t,tt as n}from"./NextButton-sipYpUBd.js";var r=300;function i(){let i=e(null),a;return{get current(){return n(i)},start(e){clearTimeout(a),t(i,e,!0),a=setTimeout(()=>t(i,null),r)}}}export{i as t};

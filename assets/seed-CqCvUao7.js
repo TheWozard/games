@@ -1,0 +1,1 @@
+var e=(e=Math.random)=>Math.floor(e()*2**32)>>>0;function t(e){let t=e>>>0;return()=>{t=t+1831565813>>>0;let e=t;return e=Math.imul(e^e>>>15,e|1),e^=e+Math.imul(e^e>>>7,e|61),((e^e>>>14)>>>0)/2**32}}var n=e=>(e>>>0).toString(16).padStart(8,`0`),r=e=>typeof e==`number`&&Number.isInteger(e)&&e>=0&&e<2**32;export{t as i,r as n,e as r,n as t};
