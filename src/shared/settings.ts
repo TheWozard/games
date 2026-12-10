@@ -32,6 +32,9 @@ export const CHOICES = {
   /** Orbs: the aim line shows only its start, all the way to where the orb touches, or that with a
    * gray orb where it would settle. */
   orbsAim: ['full', 'short', 'orb'],
+  /** Orbs, on a touch screen: a shot launches when the finger lifts, or the finger only aims (the
+   * line stays) and a Launch button fires. */
+  orbsLaunch: ['release', 'button'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type Settings = { -readonly [K in keyof typeof CHOICES]: (typeof CHOICES)[K][number] };

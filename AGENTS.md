@@ -236,8 +236,9 @@ cards are marked `data-view="tools"` in `src/index.html`, and a tool page is oth
   (Classic / Riichi), Tile Faces (Full / Inset) and Blocked Tiles (Dimmed / Plain). Grid, a tool with
   no rules to change, keeps three per group of marks (numbers, letters, symbols) there: the notes
   writing a mark clears (Keep / Lines / Grid), Notes (off: Notes writes that group's marks
-  instead), Highlight and Faded. Orbs has one: Aim Line (Full, to where a shot first touches /
-  Short, just its start / Orb, Full plus a gray orb where it would settle).
+  instead), Highlight and Faded. Orbs has two: Launch (On Release, a touch launches when it
+  lifts / Button, a touch only aims and a Launch button under the board fires) and Aim Line (Full, to
+  where a shot first touches / Short, just its start / Orb, Full plus a gray orb where it would settle).
 - **Calm by default:** no timers, and no messages when a game ends: the finished board stays on
   screen and a floating **Next** button (`GameScreen`'s `finished` / `onnext`) appears, starting
   another puzzle with the same settings; **+** (New) is for changing them. Zen games (Gradient, Untangle, Mahjong) also have no fail state.

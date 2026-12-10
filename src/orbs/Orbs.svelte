@@ -4,9 +4,12 @@
 
   Aiming: press anywhere above the launcher and a dashed line shows where the orb would fly, to
   where it first touches (Display's Aim Line: or only its start, or with a gray orb where it would
-  settle). Drag to move it, and let go to launch. A tap only aims; tapping the
-  same spot again launches, so a stray tap never wastes a shot. Let go below the launcher to
-  cancel. With a mouse, the line follows the pointer and a click launches. Tap the launcher (or
+  settle). Drag to move it, and let go to launch; slide below the launcher before letting go to
+  cancel. On a touch screen the line shows only while a finger is down, so nothing left on screen
+  suggests a tap would do something else. Display's Launch can instead make a touch only aim: the
+  line stays when the finger lifts, and a Launch button under the board fires. With a mouse, the
+  line follows the pointer and a click launches; with the Launch button, a mouse aims as a finger
+  does, and a click locks the angle in. Tap the launcher (or
   the orb beside it) to swap the two. Keys: ← → aim, Space or Enter launches, S swaps.
 
   No undo: it's a score attack, so every shot counts (as every tap does in Mines). The header shows
@@ -24,6 +27,7 @@
   import { formatSeed } from '../shared/seed';
   import { loadSettings, saveSetting, type Settings as Prefs } from '../shared/settings';
   import { loadJSON, saveJSON } from '../shared/storage';
+  import Button from '../shared/ui/Button.svelte';
   import Choice from '../shared/ui/Choice.svelte';
   import MenuItem from '../shared/ui/MenuItem.svelte';
   import MenuSection from '../shared/ui/MenuSection.svelte';
@@ -150,6 +154,12 @@
     ['full', 'Full', 'to where it hits'],
     ['orb', 'Orb', 'and where it lands'],
   ];
+  const LAUNCHES: [Prefs['orbsLaunch'], string, string][] = [
+    ['release', 'On Release', 'lift to launch'],
+    ['button', 'Button', 'touch aims, a button fires'],
+  ];
+  // Touches only aim, and the Launch button fires.
+  const byButton = $derived(prefs.orbsLaunch === 'button');
 
   // The aim line, as Display sets it: Full runs to where the orb first touches; Short, only its
   // first SHORT orbs' widths; Orb adds a gray orb in the cell it would settle in.
@@ -221,13 +231,15 @@
     requestAnimationFrame(frame);
   }
 
-  // A press: `swap` if it began on the launcher; `before`, the aim when it began (a tap that keeps
-  // it launches); `moved`, once it's gone far enough to be a drag.
+  // A press: `swap` if it began on the launcher; `moved`, once it's gone far enough to be a drag;
+  // `touch`, unless it's a mouse (on release, the aim line goes when the finger lifts; with the
+  // Launch button, a touch only aims and the line stays). With the Launch button a mouse counts as
+  // a touch: its click locks the angle in.
   let press: null | {
-    before: null | number;
     id: number;
     moved: boolean;
     swap: boolean;
+    touch: boolean;
     x: number;
     y: number;
   } = null;
@@ -237,15 +249,16 @@
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const p = toBoard(e);
     const swap = near(p, LAUNCHER, 0.8) || near(p, NEXT_AT, 0.7);
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, swap, before: aim };
+    const touch = e.pointerType !== 'mouse' || byButton;
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, swap, touch };
     if (!swap) aim = aimAt(p);
     svg?.setPointerCapture?.(e.pointerId);
   }
 
   function pointerMove(e: PointerEvent) {
     if (!press) {
-      // A mouse hovering aims.
-      if (e.pointerType === 'mouse' && !game.over && !flight) aim = aimAt(toBoard(e));
+      // A mouse hovering aims, unless a click locks the aim in (the Launch button).
+      if (e.pointerType === 'mouse' && !byButton && !game.over && !flight) aim = aimAt(toBoard(e));
       return;
     }
     if (e.pointerId !== press.id) return;
@@ -261,9 +274,20 @@
     if (e.pointerId !== press?.id) return;
     const p = press;
     press = null;
-    if (p.swap) return dispatch({ type: 'swap' });
-    if (aim === null) return; // let go below the launcher: no shot
-    if (p.moved || (p.before !== null && Math.abs(p.before - aim) < 0.06)) launch(aim);
+    if (p.swap) {
+      if (p.touch && !byButton) aim = null;
+      return dispatch({ type: 'swap' });
+    }
+    if (p.touch && byButton) return; // aimed: the Launch button fires
+    const angle = aim;
+    if (p.touch) aim = null;
+    if (angle !== null) launch(angle); // let go below the launcher: no shot
+  }
+
+  // A press taken away (by the system, say): no shot, and on touch no line left behind.
+  function pointerCancel() {
+    if (press?.touch && !byButton) aim = null;
+    press = null;
   }
 
   function onKey(e: KeyboardEvent) {
@@ -315,7 +339,29 @@
       bind:value={picked.shots}
     />
   {/snippet}
+  {#snippet controls()}
+    {#if byButton && !game.over}
+      <Button
+        class="orbs-launch"
+        disabled={aim === null || !!flight}
+        onclick={() => aim !== null && launch(aim)}
+        primary
+      >
+        Launch
+      </Button>
+    {/if}
+  {/snippet}
   {#snippet settings()}
+    <PickGroup title="Launch">
+      {#each LAUNCHES as [value, label, detail] (value)}
+        <Choice
+          {detail}
+          {label}
+          onclick={() => (prefs = saveSetting('orbsLaunch', value))}
+          pressed={prefs.orbsLaunch === value}
+        />
+      {/each}
+    </PickGroup>
     <PickGroup title="Aim Line">
       {#each AIMS as [value, label, detail] (value)}
         <Choice
@@ -336,16 +382,16 @@
     {#if DevMenu}<DevMenu {deal} {game} set={(g) => (game = g)} />{/if}
   {/snippet}
 
-  <div style:--ratio={COLS / HEIGHT} class="board-area orbs-area">
+  <div style:--ratio={COLS / HEIGHT} class={['board-area', 'orbs-area', { 'by-button': byButton }]}>
     <svg
       bind:this={svg}
       class={['orbs-board', { over: game.over }]}
       aria-label="Orbs: {PALETTE_NAMES[game.current]} to launch, {PALETTE_NAMES[game.next]} next"
-      onlostpointercapture={() => (press = null)}
-      onpointercancel={() => (press = null)}
+      onlostpointercapture={pointerCancel}
+      onpointercancel={pointerCancel}
       onpointerdown={pointerDown}
       onpointerleave={(e) => {
-        if (e.pointerType === 'mouse' && !press) aim = null;
+        if (e.pointerType === 'mouse' && !press && !byButton) aim = null;
       }}
       onpointermove={pointerMove}
       onpointerup={pointerUp}

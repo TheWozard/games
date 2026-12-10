@@ -20,6 +20,7 @@ describe('readSettings', () => {
       gridLettersFaded: 'off',
       gridSymbolsFaded: 'off',
       orbsAim: 'full',
+      orbsLaunch: 'release',
     });
     for (const saved of [null, undefined, 3, 'x', [], {}])
       expect(readSettings(saved)).toEqual(DEFAULTS);

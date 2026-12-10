@@ -9,6 +9,14 @@
 .orbs-area {
   padding: 8px 12px calc(16px + var(--safe-bottom));
 }
+/* Room under the board for the Launch button floating over the stage's bottom (GameScreen2's
+   control layer: 20px under it, and the button about 44px tall). */
+.orbs-area.by-button {
+  padding-bottom: calc(76px + var(--safe-bottom));
+}
+.orbs-launch {
+  min-width: 160px;
+}
 
 /* Sized in board units by its viewBox; --ratio is its width over its height (Orbs.svelte). */
 .orbs-board {
